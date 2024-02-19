@@ -49,6 +49,60 @@ DIALOG_DATA_PATH=/data/your-knowledge-base.csv
 PROJECT_CONFIG=/data/your-prompt-config.toml
 ```
 
-## Running the development environment
+### Docker
 
-Running the development environment is almost the same, but as you clone the repo, it already comes with the docker-compose.yml and other necessary files, just needing a `docker-compose up --build -d` inside the cloned repo.
+The **dialog** docker image is distributed in [GitHub Container Registry](https://github.com/orgs/talkdai/packages/container/package/dialog) with the tag `latest`.
+
+**image:** `docker pull ghcr.io/talkdai/dialog:latest`
+
+### dev container
+
+If you are using VSCode, you can use the [devcontainer](.devcontainer) to run the project.
+
+When we upload the environment into devcontainer, we upload the following containers:
+
+- `db`: container with the postgres database with **pgvector** extension
+- `dialog`: container with the api (the project)
+
+We don't upload the application when the container is started. To upload the application, run the `make run` command inside the container console (bash).
+
+> Remember to generate the embedding vectors and create the `.env` file based on the `.env.sample` file before uploading the application.
+
+```sh
+make load-data path="know-base-path.csv"
+make run
+```
+
+## Local Development
+
+We've used Python and bundled packages with `poetry`, now it's up to you - ⚠️ we're not yet at the point of explaining in depth how to develop and contribute, [`Makefile`](Makefile) may help you.
+
+> **notes:** we recommend using `docker-compose` to develop the project or please proceed with setting up the local environment at **your own risk**.
+
+### Creating new/altering tables or columns
+
+If you need to create new tables or columns, you need to run the following command:
+
+```bash
+docker compose exec web alembic revision --autogenerate
+```
+
+Then, with the generated file already modified with the operations you would like to perform, run the following command:
+
+```bash
+docker compose exec web alembic upgrade head
+```
+
+In order to the newly created table become available in SQLAlchemy, you need to add the following lines to the file `src/models/__init__.py`:
+
+```python
+class TableNameInSingular(Base):
+    __table__ = Table(
+        "your_db_table_name",
+        Base.metadata,
+        psql_autoload=True,
+        autoload_with=engine,
+        extend_existing=True
+    )
+    __tablename__ = "your_db_table_name"
+```
